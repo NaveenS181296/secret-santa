@@ -105,10 +105,15 @@ const FX = (() => {
     return new Date(y, m - 1, dd).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   };
   async function api(path, opts = {}) {
-    const res = await fetch(path, { headers: { "Content-Type": "application/json", ...(opts.headers || {}) }, ...opts });
+    // opts comes first so that our merged headers (JSON content type + the caller's, e.g. the admin token) always win
+    const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } });
     const ct = res.headers.get("content-type") || "";
     const body = ct.includes("json") ? await res.json() : await res.text();
-    if (!res.ok) throw new Error((body && body.detail) || "Something went wrong. Please try again.");
+    if (!res.ok) {
+      const d = body && body.detail;
+      const msg = Array.isArray(d) ? d.map((x) => x.msg).join("; ") : d;   // validation errors arrive as a list
+      throw new Error(msg || "Something went wrong. Please try again.");
+    }
     return body;
   }
   function toast(msg) {
