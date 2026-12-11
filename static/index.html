@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="player">
+<canvas id="wave" role="img" aria-label="Animated wave of letters that settles into your giftee's name"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<header class="pp-top">
+  <a class="pp-logo" href="/" aria-label="Pivot Path"><img src="/static/pivotpath-logo.png" alt="Pivot Path"></a>
+  <a class="pp-link" href="/admin"><span class="orb sm red" data-ic="lock"></span><span class="t">Organiser</span></a>
+</header>
+
+<main class="login-view" id="loginView">
+  <div class="hero">
+    <p class="eyebrow">Gift exchange</p>
+    <h1 class="title" id="title">Secret Santa</h1>
+    <p class="sub">Sign in with your name and secret PIN, then press Reveal to find out who you are gifting this year.</p>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <section class="card" id="login">
+    <div class="card-head">
+      <span class="orb lg red" data-ic="gift"></span>
+      <div>
+        <p class="eyebrow">Participant sign-in</p>
+        <h2>Welcome</h2>
+      </div>
+    </div>
+    <p class="note">Your PIN is in the invite sent by the organiser.</p>
+    <form id="loginForm" autocomplete="off">
+      <label for="me">Your name</label>
+      <select id="me" required><option value="">Choose your name…</option></select>
+      <label for="pin">Secret PIN</label>
+      <input id="pin" placeholder="ABC-234" autocapitalize="characters" spellcheck="false" required>
+      <button class="primary wide" type="submit" id="go" data-ic="key"><span class="lbl">Sign in</span></button>
+      <p class="note" id="progress" style="text-align:center;margin-top:14px"></p>
+    </form>
+    <div class="err" id="err" role="alert" style="text-align:center"></div>
+  </section>
+  <p class="login-foot">Keep your giftee a secret until exchange day.</p>
+</main>
+
+<section id="stage" class="hide" aria-live="polite">
+  <div class="stage-top">
+    <span class="orb green" data-ic="gift"></span>
+    <h2 id="hi">Welcome</h2>
+    <p class="note" id="hint">Press Reveal to see your giftee.</p>
+  </div>
+  <div class="dock">
+    <p class="result" id="result"></p>
+    <div class="dock-row">
+      <button class="spin" id="spin" data-ic="sparkles"><span class="lbl">Reveal</span></button>
+      <div class="progress">
+        <div class="meter" aria-hidden="true"><i id="meter" style="width:0%"></i></div>
+        <p class="note" id="meterText"></p>
+      </div>
+      <button id="logout" type="button" data-ic="logout"><span class="lbl">Log out</span></button>
+    </div>
+  </div>
+</section>
+
+<script src="/static/fx.js"></script>
+<script src="/static/player.js"></script>
+</body>
+</html>

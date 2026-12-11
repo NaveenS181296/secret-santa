@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Secret Santa · Organiser</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="admin">
+<canvas id="confetti" aria-hidden="true"></canvas>
+<header>
+  <div class="pp-top">
+    <div class="pp-brand">
+      <a class="pp-logo" href="/admin" aria-label="Pivot Path"><img src="/static/pivotpath-logo.png" alt="Pivot Path"></a>
+      <span class="badge">Organiser</span>
+    </div>
+    <a class="pp-link" href="/"><span class="orb sm green" data-ic="gift"></span><span class="t">Player page</span></a>
+  </div>
+  <div class="admin-hero">
+    <span class="orb lg red" data-ic="snow"></span>
+    <div>
+      <h1>Control room</h1>
+      <p>Manage participants and PINs, and watch the draw in real time.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="loginCard" style="max-width:480px;width:100%;margin:0 auto">
+    <div class="card-head"><span class="orb green" data-ic="shield"></span><div><p class="eyebrow">Restricted</p><h2>Organiser sign-in</h2></div></div>
+    <form id="loginForm">
+      <label for="pw">Admin password</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <button class="primary wide" type="submit" data-ic="key"><span class="lbl">Sign in</span></button>
+    </form>
+    <div class="err" id="loginErr" role="alert"></div>
+  </section>
+
+  <div id="app" class="hide" style="display:grid;gap:22px">
+    <section class="stats" aria-label="Summary">
+      <div class="stat"><span class="orb green" data-ic="users"></span><div><b id="sPlayers">0</b><span class="lab">Participants</span></div></div>
+      <div class="stat"><span class="orb red" data-ic="check"></span><div><b id="sSpun">0</b><span class="lab">Have spun</span></div></div>
+      <div class="stat"><span class="orb green" data-ic="hourglass"></span><div><b id="sLeft">0</b><span class="lab">Still to spin</span></div></div>
+      <div class="stat"><span class="orb red" data-ic="shuffle"></span><div><b id="sSame">0</b><span class="lab">Same-dept pairs</span></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="orb sm green" data-ic="list"></span><h2>The draw</h2></div>
+      <p class="note" id="live">Live · refreshes every 5 seconds</p>
+      <div class="meter" style="width:100%;margin-top:14px"><i id="meter" style="width:0%"></i></div>
+      <div class="row">
+        <div><label for="q">Search</label><input id="q" placeholder="Name or department"></div>
+        <div><label for="filter">Show</label>
+          <select id="filter"><option value="all">Everyone</option><option value="spun">Have spun</option><option value="waiting">Still to spin</option></select></div>
+      </div>
+      <div class="btns">
+        <button class="green" id="toggle" type="button" data-ic="eye"><span class="lbl">Show giftees</span></button>
+        <button id="copyAll" type="button" data-ic="copy"><span class="lbl">Copy all invites</span></button>
+        <button id="csv" type="button" data-ic="download"><span class="lbl">Download CSV</span></button>
+      </div>
+      <div class="scroll" style="margin-top:18px"><table class="stack">
+        <thead><tr><th>Santa</th><th>Department</th><th>PIN</th><th>Status</th><th>Gives gift to</th><th>Actions</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table></div>
+      <p class="note">Giftees stay hidden until you press Show giftees, so you can share your screen safely.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="orb sm red" data-ic="calendar"></span><h2>Event details</h2></div>
+      <form id="eventForm">
+        <div class="row">
+          <div><label for="eTitle">Event name</label><input id="eTitle"></div>
+          <div><label for="eDate">Gift exchange date</label><input id="eDate" type="date"></div>
+          <div><label for="eBudget">Gift budget</label><input id="eBudget" placeholder="e.g. ₹500"></div>
+          <div><label for="eVenue">Venue</label><input id="eVenue" placeholder="e.g. 3rd floor cafeteria"></div>
+        </div>
+        <label for="eNote">Extra line for invites (optional)</label>
+        <input id="eNote" placeholder="e.g. Please spin before 18 Dec">
+        <div class="btns"><button class="primary" type="submit" data-ic="save"><span class="lbl">Save event details</span></button></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="orb sm green" data-ic="users"></span><h2>Participants</h2></div>
+      <p class="note">One person per line as <b>Name, Department</b>. You can paste two columns straight from Excel. People already in the list keep their PIN and their draw; new names get a new PIN.</p>
+      <label for="raw">Participant list</label>
+      <textarea id="raw" placeholder="Priya Sharma, Data &amp; AI&#10;Rahul Rao, HR&#10;Anita Menon, Finance"></textarea>
+      <p class="note" id="rawCount"></p>
+      <div class="btns"><button class="primary" id="savePlayers" type="button" data-ic="save"><span class="lbl">Save participants</span></button></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="orb sm green" data-ic="shield"></span><h2>Safety tools</h2></div>
+      <p class="note" id="storage"></p>
+      <div class="btns">
+        <button id="backup" type="button" data-ic="download"><span class="lbl">Download backup</span></button>
+        <label class="btn" style="cursor:pointer" data-ic="upload"><span class="lbl">Restore backup</span><input type="file" id="restore" accept=".json" class="hide"></label>
+        <button class="danger" id="resetAll" type="button" data-ic="reset"><span class="lbl">Reset every spin</span></button>
+        <button class="ghost" id="logout" type="button" data-ic="logout"><span class="lbl">Log out</span></button>
+      </div>
+      <div class="err" id="toolErr" role="alert"></div>
+    </section>
+  </div>
+</main>
+<footer class="foot">Organiser view · keep this page private</footer>
+
+<script src="/static/fx.js"></script>
+<script src="/static/admin.js"></script>
+</body>
+</html>
