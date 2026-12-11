@@ -24,6 +24,15 @@ A festive Secret Santa game for your team. Each player logs in with their name a
 - Spinning again always shows the same giftee: it's locked after the first spin.
 - After 8 wrong PINs, that name is locked for 15 minutes.
 
+## Deploy on Render (free)
+
+1. Push this folder to a **private** GitHub repo (`players.txt` is git-ignored on purpose: paste the names in `/admin` after deploying).
+2. On render.com choose **New > Blueprint** and pick the repo. `render.yaml` creates a free web service and a free Postgres database.
+3. Enter `ADMIN_PASSWORD` when asked, then **Apply**.
+4. Open `https://<service>.onrender.com/admin`, paste the participants, click **Save participants** and **Download backup**.
+
+The draw is stored in the Postgres database (`DATABASE_URL`), so it survives Render's sleeping and restarts. Render's free database expires after 30 days, so download a backup before then. The free web service sleeps after 15 idle minutes and takes about a minute to wake.
+
 ## Deploy on Hugging Face Spaces
 
 1. Create a new Space: **SDK = Docker**, template **Blank** (free CPU basic). Do not pick Gradio: it can default to ZeroGPU hardware, which cannot run this app.

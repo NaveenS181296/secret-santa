@@ -7,9 +7,10 @@ yet. A matching check guarantees that the remaining people can always still be
 paired, so nobody is ever left with only themselves. Same-department pairs are
 avoided whenever possible.
 
-Environment variables (set them as "Secrets" in your Hugging Face Space):
+Environment variables (set them as secrets on your host, e.g. Render):
   ADMIN_PASSWORD  required to open /admin
   APP_SECRET      optional; keeps admin logins valid across restarts
+  DATABASE_URL    optional; a Postgres URL. When set, the draw is stored there (Render free Postgres works)
   DATA_DIR        optional; folder for state.json (default: /data if writable, else ./data)
   HF_TOKEN        optional; with STATE_REPO, backs the draw up to a private HF dataset
   STATE_REPO      optional; e.g. "your-username/secret-santa-state" (a private dataset repo)
@@ -34,6 +35,7 @@ from pydantic import BaseModel
 BASE = Path(__file__).parent
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 SECRET = (os.environ.get("APP_SECRET") or secrets.token_hex(32)).encode()
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
 HF_TOKEN = os.environ.get("HF_TOKEN", "")
 STATE_REPO = os.environ.get("STATE_REPO", "")
 PIN_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -69,6 +71,52 @@ DEFAULT_STATE = {
 
 
 # ---------------------------------------------------------------- storage
+def _db_connect():
+    import psycopg2
+    return psycopg2.connect(DATABASE_URL, connect_timeout=10)
+
+
+def _db_load():
+    """Read the saved draw from Postgres. Returns the state, or None if the table is empty.
+    If the database cannot be reached we raise instead of starting empty: an empty start
+    would overwrite the real draw on the next save."""
+    last = None
+    for attempt in range(8):
+        conn = None
+        try:
+            conn = _db_connect()
+            with conn, conn.cursor() as cur:
+                cur.execute("CREATE TABLE IF NOT EXISTS santa_state (id INT PRIMARY KEY, data TEXT NOT NULL, updated TIMESTAMPTZ DEFAULT now())")
+                cur.execute("SELECT data FROM santa_state WHERE id = 1")
+                row = cur.fetchone()
+            return json.loads(row[0]) if row else None
+        except Exception as e:
+            last = e
+            print(f"Database not ready (try {attempt + 1}/8):", e)
+            time.sleep(3)
+        finally:
+            if conn is not None:
+                conn.close()
+    raise RuntimeError(f"Could not reach the database: {last}")
+
+
+def _db_save(data: bytes):
+    if not DATABASE_URL:
+        return
+    conn = None
+    try:
+        conn = _db_connect()
+        with conn, conn.cursor() as cur:
+            cur.execute("CREATE TABLE IF NOT EXISTS santa_state (id INT PRIMARY KEY, data TEXT NOT NULL, updated TIMESTAMPTZ DEFAULT now())")
+            cur.execute("INSERT INTO santa_state (id, data, updated) VALUES (1, %s, now()) "
+                        "ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated = now()", (data.decode("utf-8"),))
+    except Exception as e:
+        print("Database save failed:", e)
+    finally:
+        if conn is not None:
+            conn.close()
+
+
 def _remote_load():
     if not (HF_TOKEN and STATE_REPO):
         return None
@@ -96,6 +144,13 @@ def _remote_save(data: bytes):
 
 
 def load_state() -> dict:
+    global FRESH
+    if DATABASE_URL:                     # the database is the single source of truth when it is configured
+        saved = _db_load()
+        if saved:
+            return saved
+        FRESH = True
+        return json.loads(json.dumps(DEFAULT_STATE))
     if STATE_FILE.exists():
         try:
             return json.loads(STATE_FILE.read_text())
@@ -105,7 +160,6 @@ def load_state() -> dict:
     if remote:
         STATE_FILE.write_text(json.dumps(remote, indent=2))
         return remote
-    global FRESH
     FRESH = True  # nothing saved anywhere yet: seed players from players.txt
     return json.loads(json.dumps(DEFAULT_STATE))
 
@@ -120,6 +174,7 @@ def save_state():
     tmp = STATE_FILE.with_suffix(".tmp")
     tmp.write_bytes(data)
     tmp.replace(STATE_FILE)
+    _db_save(data)
     _remote_save(data)
 
 
